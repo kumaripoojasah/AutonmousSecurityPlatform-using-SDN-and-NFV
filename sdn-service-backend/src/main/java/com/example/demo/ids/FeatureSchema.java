@@ -8,6 +8,8 @@ import java.util.List;
  * or reorder; bump VERSION for any change. Timestamp and window boundaries are
  * metadata and are deliberately excluded from FEATURE_NAMES.
  */
+
+//FeatureSchema.java acts as the single source of truth and contract for the machine learning features across your entire system.
 public final class FeatureSchema {
 
     public static final String VERSION = "1.0";

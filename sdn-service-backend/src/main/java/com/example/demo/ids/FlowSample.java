@@ -1,5 +1,6 @@
 package com.example.demo.ids;
-
+// normalized and validated network traffic sample received from an external data source
+// (such as an OpenFlow switch or collector).
 /** Normalised, validated flow-stat sample handed to the window store. */
 public record FlowSample(
         String messageId,

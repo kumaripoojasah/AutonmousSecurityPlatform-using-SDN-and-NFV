@@ -14,6 +14,14 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
+ * RedisWindowStore manages the state and persistence layer for an intrusion detection system (IDS) time-window pipeline
+ * using Redis. It acts as the gatekeeper and accumulator for incoming network flow data. Specifically, it:
+
+ * Deduplicates incoming messages to prevent double-counting.
+ * Calculates deltas using FlowDelta to turn lifetime counters into interval-specific numbers.
+ * Aggregates metrics into time windows (e.g., packing packets, bytes, TCP/UDP/ICMP counts, unique IPs, and destination ports into Redis hashes and sets).
+ * Tracks window lifecycles, watermarks, and late-arriving event cut-offs so windows can be cleanly closed and emitted.
+
  * Redis layout (prefix "ids", all keys carry a TTL):
  *   ids:flow:{flowKey}        string  "pkts:bytes:observedAtMs"   last cumulative sample of a flow
  *   ids:dedup:{messageId}     string  "1"                          duplicate guard (120 s)
@@ -29,7 +37,11 @@ import java.util.TreeSet;
  */
 @Component
 public class RedisWindowStore {
+    /* public enum Outcome: Declares a public enumeration representing the possible final statuses when attempting to ingest a network flow sample.
 
+APPLIED, DUPLICATE, STALE, LATE_DROPPED: The four distinct outcomes: successfully processed (APPLIED), rejected because
+the message was already seen (DUPLICATE), ignored because the packet counter is outdated (STALE), or discarded because it arrived after its
+time window was already closed (LATE_DROPPED).*/
     public enum Outcome { APPLIED, DUPLICATE, STALE, LATE_DROPPED }
 
     private static final DefaultRedisScript<Long> MAX_SCRIPT = new DefaultRedisScript<>(

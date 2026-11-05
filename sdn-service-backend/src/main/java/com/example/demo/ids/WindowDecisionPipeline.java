@@ -25,6 +25,10 @@ import java.util.concurrent.TimeUnit;
  * can never block window closing. The queue is bounded: if the model is slow the OLDEST
  * queued window is dropped (counted) because a stale decision is worse than none.
  */
+
+//WindowDecisionPipeline.java serves as the core orchestrator and asynchronous pipeline that processes closed time windows (WindowFeatures). Once a network window is finalized, this component takes over to:
+//Sends the features to the DecisionModelService for anomaly/attack prediction, passes the prediction to the PolicyEngineService to determine the appropriate response, and triggers mitigations via MitigationService.
+
 @Component
 public class WindowDecisionPipeline {
 

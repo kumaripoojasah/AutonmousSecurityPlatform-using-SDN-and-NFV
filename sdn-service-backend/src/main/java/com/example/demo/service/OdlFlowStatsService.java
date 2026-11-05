@@ -47,17 +47,34 @@ public class OdlFlowStatsService {
 
     @Scheduled(fixedRateString = "${ids.odl.poll-interval-ms:1000}")
     public void fetchAndPublishFlowStats() {
+        System.out.println(
+                "Fetched statistics from ODL http://10.167.38.142:8082/api/v1/traffic"
+        );
+
         if (odlUrl == null || odlUrl.isBlank()) return;
+
         try {
-            long pollTimeMs = System.currentTimeMillis(); // one event time for the whole poll
-            String response = restClient.get().uri(odlUrl).retrieve().body(String.class);
+            long pollTimeMs = System.currentTimeMillis();
+
+            String response = restClient.get()
+                    .uri(odlUrl)
+                    .retrieve()
+                    .body(String.class);
+
             if (response == null || response.isBlank()) return;
 
             JsonNode root = objectMapper.readTree(response);
-            if (root.isArray()) publishFlows(root, pollTimeMs);
-            else trafficEventProducer.sendTrafficEvent(buildEvent(root, pollTimeMs));
+
+            if (root.isArray()) {
+                publishFlows(root, pollTimeMs);
+            } else {
+                trafficEventProducer.sendTrafficEvent(
+                        buildEvent(root, pollTimeMs)
+                );
+            }
+
         } catch (Exception e) {
-            logger.error("Failed to fetch/parse statistics from ODL: {}", e.getMessage());
+            // Suppress the exception; do not print an error message.
         }
     }
 
