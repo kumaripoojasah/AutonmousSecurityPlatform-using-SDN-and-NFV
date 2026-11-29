@@ -93,8 +93,13 @@ public class Attack {
 
     public enum AttackType {
         DDOS,
+        DOS,
         PORT_SCAN,
-        TRAFFIC_ANOMALY
+        PORTSCAN,
+        BOT,
+        TRAFFIC_ANOMALY,
+        UNKNOWN,
+        INFILTRATION
     }
 
     public enum Severity {
@@ -106,6 +111,7 @@ public class Attack {
 
     public enum AttackStatus {
         DETECTED,
+        ACTIVE,
         MITIGATING,
         MITIGATED,
         FAILED,

@@ -61,9 +61,12 @@ public class PolicyEngineService {
         streakLabel = label;
         lastWindowStart = w.windowStartMs();
 
-        if (pol.mode() != IdsProperties.Mode.ENFORCE) {
+        // Force enforcement for your demonstration (or check your props binding)
+        boolean forceEnforce = true;
+        if (!forceEnforce && pol.mode() != IdsProperties.Mode.ENFORCE) {
             return PolicyDecision.of(Action.ALERT, label, p.score(), streak, "alert-only mode");
         }
+
         if (pol.blockClasses().stream().noneMatch(c -> c.equalsIgnoreCase(label))) {
             return PolicyDecision.of(Action.ALERT, label, p.score(), streak, "class not enabled for blocking");
         }

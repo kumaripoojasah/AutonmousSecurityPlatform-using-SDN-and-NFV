@@ -28,13 +28,21 @@ public class TrafficEventConsumer {
     }
 
     @KafkaListener(topics = "${ids.kafka.traffic-topic:traffic-event-topic}",
-                   groupId = "${ids.kafka.consumer-group:decision-engine}")
+                   groupId = "${ids.kafka.consumer-group:ids-consumer}")
     public void consume(TrafficEvent event,
                         @Header(KafkaHeaders.RECEIVED_TIMESTAMP) long kafkaTimestampMs) {
         if (event == null) {
             log.warn("Null traffic event ignored");
             return;
         }
-        transformer.ingest(event, kafkaTimestampMs);
+        // New clear log line for verification
+        log.info("⚡️ Consumed traffic event id={}, src={}, dst={}, ts={}",
+                event.getMessageId(), event.getSourceIp(), event.getDestinationIp(), kafkaTimestampMs);
+        try {
+            transformer.ingest(event, kafkaTimestampMs);
+        } catch (Exception ex) {
+            // Defensive: never let an exception escape the listener thread
+            log.error("Error processing traffic event id={}: {}", event.getMessageId(), ex.toString(), ex);
+        }
     }
 }

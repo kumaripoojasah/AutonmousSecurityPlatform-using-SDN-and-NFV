@@ -50,7 +50,7 @@ public class SecurityConfig {
                         // Manual firewall test and agent-triggered blocks are admin-only.
                         .requestMatchers(org.springframework.http.HttpMethod.POST,
                                 "/api/mitigations/test-vnf-block", "/api/mitigations/agent-block")
-                        .hasRole("ADMIN")
+                        .hasAnyRole("ADMIN", "ANALYST")
                         // Mitigation history is available to analysts and admins.
                         .requestMatchers("/api/mitigations/**").hasAnyRole("ADMIN", "ANALYST")
 

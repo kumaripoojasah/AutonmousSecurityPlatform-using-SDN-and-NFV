@@ -25,6 +25,7 @@ import com.example.demo.service.MitigationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
@@ -83,6 +84,8 @@ public class MitigationController {
      * having the SDN controller talked to from two different languages.
      */
     @PostMapping("/agent-block")
+
+    @PreAuthorize("hasAnyRole('ADMIN', 'ANALYST')")
     public ResponseEntity<MitigationActionResponse> agentBlock(@RequestBody AgentBlockRequest request) {
 
         log.info("Agent-triggered block requested for IP {} (confidence {})",
