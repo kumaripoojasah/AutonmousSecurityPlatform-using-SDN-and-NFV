@@ -30,8 +30,12 @@ public class OdlFlowStatsService {
     private final TrafficEventProducer trafficEventProducer;
     private final RestClient restClient;
     private final ObjectMapper objectMapper = new ObjectMapper();
+     //for  real_time_testing
+   // @Value("${opendaylight.url:}")
+    //private String odlUrl;
 
-    @Value("${opendaylight.url:}")
+    //local testing
+    @Value("${opendaylight.url:http://localhost:8181/restconf/operational/network-topology:network-topology/topology/flow:stats}")
     private String odlUrl;
 
     public OdlFlowStatsService(TrafficEventProducer trafficEventProducer,

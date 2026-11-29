@@ -65,22 +65,57 @@ public class TrafficFeatureTransformerService {
         }
     }
 
+
     private FlowSample toSample(TrafficEvent e, long kafkaTs) {
-        if (e == null || e.getSourceIp() == null || e.getDestinationIp() == null) return null;
-        if (e.getPacketCount() == null || e.getByteCount() == null
-                || e.getPacketCount() < 0 || e.getByteCount() < 0) return null;
-
+        if (e == null) {
+            log.warn("TrafficEvent is null");
+            return null;
+        }
+        // Basic mandatory field checks
+        if (e.getSourceIp() == null || e.getDestinationIp() == null) {
+            log.warn("Invalid TrafficEvent id={}: missing source or destination IP", e.getMessageId());
+            return null;
+        }
+        if (e.getPacketCount() == null || e.getByteCount() == null) {
+            log.warn("Invalid TrafficEvent id={}: null packetCount or byteCount", e.getMessageId());
+            return null;
+        }
+        if (e.getPacketCount() < 0 || e.getByteCount() < 0) {
+            log.warn("Invalid TrafficEvent id={}: negative counters (packetCount={}, byteCount={})",
+                    e.getMessageId(), e.getPacketCount(), e.getByteCount());
+            return null;
+        }
         long observed;
-        if (e.getObservedAtMs() != null) observed = e.getObservedAtMs();
-        else if (e.getTimestamp() != null) observed = e.getTimestamp().toInstant(ZoneOffset.UTC).toEpochMilli(); // legacy: treated as UTC
-        else observed = kafkaTs;
-
+        if (e.getObservedAtMs() != null) {
+            observed = e.getObservedAtMs();
+        } else if (e.getTimestamp() != null) {
+            observed = e.getTimestamp().toInstant(ZoneOffset.UTC).toEpochMilli(); // legacy UTC
+        } else {
+            observed = kafkaTs;
+        }
         boolean delta = "DELTA".equalsIgnoreCase(e.getCounterType());
-        return new FlowSample(e.getMessageId(),
+        // Safe protocol parsing – unknown values fallback to UNKNOWN
+        FlowSample.Proto proto;
+        try {
+            proto = FlowSample.Proto.parse(e.getProtocol());
+        } catch (Exception ex) {
+            log.warn("Unknown protocol '{}' in TrafficEvent id={}; defaulting to UNKNOWN", e.getProtocol(), e.getMessageId());
+            proto = FlowSample.Proto.OTHER;
+        }
+        return new FlowSample(
+                e.getMessageId(),
                 e.getDeviceId() != null ? e.getDeviceId() : "UNKNOWN",
-                e.getSourceIp(), e.getDestinationIp(), e.getSrcPort(), e.getDstPort(),
-                FlowSample.Proto.parse(e.getProtocol()),
-                e.getPacketCount(), e.getByteCount(), observed, delta, e.getFlowDurationSec());
+                e.getSourceIp(),
+                e.getDestinationIp(),
+                e.getSrcPort(),
+                e.getDstPort(),
+                proto,
+                e.getPacketCount(),
+                e.getByteCount(),
+                observed,
+                delta,
+                e.getFlowDurationSec()
+        );
     }
 
     @Scheduled(fixedDelayString = "${ids.window.close-interval-ms:200}")

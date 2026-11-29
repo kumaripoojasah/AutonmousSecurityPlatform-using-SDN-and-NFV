@@ -1,0 +1,25 @@
+ids:
+  window:
+    size-ms: 1000
+    grace-ms: 200
+    idle-flush-ms: 500
+  policy:
+    mode: ENFORCE
+    min-score: 0.60
+    confirm-windows: 1
+    block-classes:
+      - DDoS
+      - DoS
+      - PortScan
+      - ATTACK_5
+      - Bot
+      - Infiltration
+  mitigation:
+    auto-block-enabled: true
+    min-severity-to-block: "HIGH"
+    threshold-score: 0.50
+logging:
+  level:
+    org:
+      springframework:
+        security=DEBUG:

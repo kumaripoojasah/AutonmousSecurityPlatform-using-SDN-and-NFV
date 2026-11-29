@@ -14,11 +14,18 @@ import org.springframework.kafka.config.TopicBuilder;
 import org.springframework.kafka.core.DefaultKafkaProducerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.core.ProducerFactory;
-import org.springframework.kafka.listener.CommonErrorHandler;
+
 import org.springframework.kafka.listener.DefaultErrorHandler;
+
+
+import org.apache.kafka.common.TopicPartition;
+import org.springframework.kafka.core.ConsumerFactory;
+import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
+import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
+
 import org.springframework.kafka.support.serializer.JacksonJsonSerializer;
 import org.springframework.util.backoff.FixedBackOff;
-
+import org.springframework.kafka.listener.CommonErrorHandler;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -57,14 +64,54 @@ public class KafkaConfig {
         return TopicBuilder.name(MITIGATION_TOPIC).partitions(3).replicas(1).build();
     }
 
+
     /**
-     * Listener retry policy: 2 retries, 500 ms apart, then the record is logged and skipped.
-     * Deserialization failures (malformed JSON) are not retried.
+     * Dead Letter Queue topic for traffic events that cannot be deserialized or processed.
      */
     @Bean
-    public CommonErrorHandler kafkaErrorHandler() {
-        return new DefaultErrorHandler(new FixedBackOff(500L, 2L));
+    public NewTopic trafficEventDlq() {
+        // Convention: original topic + ".DLT"
+        return TopicBuilder.name(ids.kafka().trafficTopic() + ".DLT")
+                .partitions(1)
+                .replicas(1)
+                .build();
     }
+
+    /**
+     * Recoverer that publishes failed records to the DLQ topic.
+     */
+    /**
+     * Recoverer that publishes failed records to the DLQ topic,
+     * forcing them into partition 0 to match the DLT configuration.
+     */
+    @Bean
+    public DeadLetterPublishingRecoverer trafficEventDlqRecoverer(KafkaTemplate<String, TrafficEvent> template) {
+        return new DeadLetterPublishingRecoverer(template,
+                (record, ex) -> new TopicPartition(record.topic() + ".DLT", 0));
+    }
+
+    /**
+     * Listener error handling: retry a few times, then forward to DLQ.
+     */
+    @Bean
+    public CommonErrorHandler kafkaErrorHandler(DeadLetterPublishingRecoverer trafficEventDlqRecoverer) {
+        // 2 retries with 500ms backoff before sending to DLQ
+        return new DefaultErrorHandler(trafficEventDlqRecoverer, new FixedBackOff(500L, 2L));
+    }
+
+    /**
+     * Configure the listener container factory to use the custom error handler.
+     */
+    @Bean
+    public ConcurrentKafkaListenerContainerFactory<String, TrafficEvent> kafkaListenerContainerFactory(
+            ConsumerFactory<String, TrafficEvent> consumerFactory,
+            CommonErrorHandler errorHandler) {
+        ConcurrentKafkaListenerContainerFactory<String, TrafficEvent> factory = new ConcurrentKafkaListenerContainerFactory<>();
+        factory.setConsumerFactory(consumerFactory);
+        factory.setCommonErrorHandler(errorHandler);
+        return factory;
+    }
+
 
     // Reliable producer: acks=all + idempotence => no loss/dup on producer retry.
     private Map<String, Object> jsonProducerConfig() {

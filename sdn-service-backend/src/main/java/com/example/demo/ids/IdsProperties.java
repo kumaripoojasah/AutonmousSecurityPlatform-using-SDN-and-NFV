@@ -25,6 +25,8 @@ public record IdsProperties(
             @DefaultValue("1000") long sizeMs,
             /** A window closes when max event time >= windowEnd + grace. */
             @DefaultValue("1500") long graceMs,
+            /** Extra safety margin added to Redis key TTL to prevent premature eviction. */
+            @DefaultValue("5000") long ttlMarginMs, // <--- Added here
             /** If no event arrives for this long (wall clock), open windows are flushed. */
             @DefaultValue("3000") long idleFlushMs,
             /** Max consecutive empty windows synthesised to fill a gap. */
